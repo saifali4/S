@@ -1,0 +1,415 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار الدوائر المنطقية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .question-text {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* تأثيرات الانتقال */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* شريط الوقت */
+        .timer-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .timer-bar {
+            height: 100%;
+            background-color: #3b82f6;
+            width: 100%;
+            transition: width 1s linear, background-color 0.3s ease;
+        }
+        .timer-bar.warning {
+            background-color: #ef4444;
+        }
+
+        /* أزرار الخيارات */
+        .option-btn {
+            transition: all 0.2s ease;
+            text-align: left; /* الحفاظ على الخيارات بالانجليزي محاذاة لليسار */
+            direction: ltr;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateX(-5px);
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+        }
+        .correct-answer {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #10b981 !important;
+        }
+        .wrong-answer {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 to-indigo-100">
+
+    <div class="max-w-2xl w-full bg-white rounded-2xl shadow-xl overflow-hidden p-6 md:p-10 relative">
+        
+        <!-- شاشة البداية -->
+        <div id="start-screen" class="text-center fade-in">
+            <div class="bg-blue-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">اختبار الدوائر المنطقية (Latches & Flip-Flops)</h1>
+            <p class="text-gray-600 mb-8 text-lg">يتكون هذا الاختبار من 9 أسئلة. لديك <strong>10 ثوانٍ</strong> فقط للإجابة على كل سؤال. هل أنت مستعد؟</p>
+            <button id="start-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                ابدأ الاختبار الآن
+            </button>
+        </div>
+
+        <!-- شاشة الأسئلة -->
+        <div id="quiz-screen" class="hidden fade-in">
+            <!-- الهيدر: العداد والوقت -->
+            <div class="flex justify-between items-center mb-6 border-b pb-4">
+                <div class="text-lg font-semibold text-gray-700">
+                    السؤال <span id="current-question-num" class="text-blue-600 text-xl">1</span> من <span id="total-questions-num">9</span>
+                </div>
+                <div class="flex items-center space-x-2 space-x-reverse bg-gray-100 px-4 py-2 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="time-left" class="text-xl font-bold text-gray-800">10</span>
+                    <span class="text-gray-600 font-medium">ث</span>
+                </div>
+            </div>
+            
+            <!-- شريط الوقت -->
+            <div class="timer-bar-container mb-8">
+                <div id="timer-bar" class="timer-bar"></div>
+            </div>
+
+            <!-- محتوى السؤال -->
+            <div class="mb-8" dir="ltr">
+                <h2 id="question-text" class="text-xl md:text-2xl font-bold text-gray-800 mb-4 question-text leading-relaxed">
+                    <!-- السؤال سيظهر هنا -->
+                </h2>
+                <p id="question-note" class="text-sm text-gray-500 italic hidden mb-4">
+                    <!-- الملاحظات ستظهر هنا إن وجدت -->
+                </p>
+                <div id="options-container" class="space-y-3 mt-6">
+                    <!-- الخيارات ستظهر هنا -->
+                </div>
+            </div>
+        </div>
+
+        <!-- شاشة النتيجة -->
+        <div id="result-screen" class="hidden text-center fade-in">
+            <div id="score-icon" class="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
+                <!-- الأيقونة ستتغير حسب النتيجة -->
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">اكتمل الاختبار!</h2>
+            <p class="text-gray-600 mb-6 text-lg">لقد أجبت على جميع الأسئلة.</p>
+            
+            <div class="bg-gray-50 rounded-xl p-6 mb-8 border border-gray-100 shadow-inner">
+                <p class="text-gray-500 mb-2 font-semibold">نتيجتك النهائية</p>
+                <div class="text-5xl font-black text-blue-600 mb-2">
+                    <span id="score-text">0</span> / <span id="total-score-text">9</span>
+                </div>
+                <p id="score-message" class="text-xl font-bold mt-4"></p>
+            </div>
+
+            <button id="restart-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                إعادة الاختبار
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // بيانات الأسئلة المستخرجة من الصور
+        const quizData = [
+            {
+                question: "1. If an S-R latch has a 1 on the S input and a 0 on the R input and then the S input goes to 0, the latch will be",
+                note: "Note: When S returns to 0, the latch remains in its previous state (Hold).",
+                options: ["(a) set", "(b) reset", "(c) invalid", "(d) clear"],
+                correctAnswer: 0
+            },
+            {
+                question: "2. The invalid state of an S-R latch occurs when",
+                note: "",
+                options: ["(a) S = 1, R = 0", "(b) S = 0, R = 1", "(c) S = 1, R = 1", "(d) S = 0, R = 0"],
+                correctAnswer: 2
+            },
+            {
+                question: "3. For a gated D latch, the Q output always equals the D input",
+                note: "",
+                options: ["(a) before the enable pulse", "(b) during the enable pulse", "(c) immediately after the enable pulse", "(d) answers (b) and (c)"],
+                correctAnswer: 3
+            },
+            {
+                question: "4. Like the latch, the flip-flop belongs to a category of logic circuits known as",
+                note: "",
+                options: ["(a) monostable multivibrators", "(b) bistable multivibrators", "(c) astable multivibrators", "(d) one-shots"],
+                correctAnswer: 1
+            },
+            {
+                question: "5. The purpose of the clock input to a flip-flop is to",
+                note: "",
+                options: [
+                    "(a) clear the device", 
+                    "(b) set the device", 
+                    "(c) always cause the output to change states", 
+                    "(d) cause the output to assume a state dependent on the controlling (S-R, J-K, or D) inputs."
+                ],
+                correctAnswer: 3
+            },
+            {
+                question: "6. For an edge-triggered D Flip-flop,",
+                note: "",
+                options: [
+                    "(a) a change in the state of the flip-flop can occur only at a clock pulse edge", 
+                    "(b) the state that the flip-flop goes to depends on the D input", 
+                    "(c) the output follows the input at each clock pulse", 
+                    "(d) all of these answers"
+                ],
+                correctAnswer: 3
+            },
+            {
+                question: "7. A feature that distinguishes the J-K flip-flop from the S-R flip-flop is the",
+                note: "",
+                options: ["(a) toggle condition", "(b) preset input", "(c) type of clock", "(d) clear input"],
+                correctAnswer: 0
+            },
+            {
+                question: "8. A flip-flop is in the toggle condition when",
+                note: "",
+                options: ["(a) J = 1, K = 0", "(b) J = 1, K = 1", "(c) J = 0, K = 0", "(d) J = 0, K = 1"],
+                correctAnswer: 1
+            },
+            {
+                question: "9. A J-K flip-flop with J = 1 and K = 1 has a 10 kHz clock input. The Q output is",
+                note: "Note: In toggle mode, the flip-flop acts as a frequency divider (output frequency = 1/2 input frequency).",
+                options: ["(a) constantly HIGH", "(b) constantly LOW", "(c) a 10 kHz square wave", "(d) a 5 kHz square wave"],
+                correctAnswer: 3
+            }
+        ];
+
+        // المتغيرات الأساسية
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timeLeft = 10;
+        let timerInterval;
+        const TIME_LIMIT = 10;
+
+        // عناصر DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        const questionText = document.getElementById('question-text');
+        const questionNote = document.getElementById('question-note');
+        const optionsContainer = document.getElementById('options-container');
+        
+        const currentQuestionNum = document.getElementById('current-question-num');
+        const totalQuestionsNum = document.getElementById('total-questions-num');
+        const timeLeftText = document.getElementById('time-left');
+        const timerBar = document.getElementById('timer-bar');
+        
+        const scoreText = document.getElementById('score-text');
+        const totalScoreText = document.getElementById('total-score-text');
+        const scoreMessage = document.getElementById('score-message');
+        const scoreIcon = document.getElementById('score-icon');
+
+        // تهيئة الاختبار
+        totalQuestionsNum.innerText = quizData.length;
+        totalScoreText.innerText = quizData.length;
+
+        // الأحداث (Event Listeners)
+        startBtn.addEventListener('click', startQuiz);
+        restartBtn.addEventListener('click', restartQuiz);
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('fade-in');
+            currentQuestionIndex = 0;
+            score = 0;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            // إعادة ضبط المؤقت
+            clearInterval(timerInterval);
+            timeLeft = TIME_LIMIT;
+            timeLeftText.innerText = timeLeft;
+            timerBar.style.width = '100%';
+            timerBar.classList.remove('warning');
+            
+            // جلب بيانات السؤال الحالي
+            const currentData = quizData[currentQuestionIndex];
+            currentQuestionNum.innerText = currentQuestionIndex + 1;
+            
+            // عرض السؤال والملاحظة إن وجدت
+            questionText.innerText = currentData.question;
+            if (currentData.note) {
+                questionNote.innerText = currentData.note;
+                questionNote.classList.remove('hidden');
+            } else {
+                questionNote.classList.add('hidden');
+            }
+
+            // إنشاء أزرار الخيارات
+            optionsContainer.innerHTML = '';
+            currentData.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.classList.add('option-btn', 'w-full', 'bg-white', 'border-2', 'border-gray-200', 'text-gray-800', 'font-medium', 'py-3', 'px-5', 'rounded-xl', 'text-lg');
+                button.onclick = () => selectAnswer(index, button);
+                optionsContainer.appendChild(button);
+            });
+
+            // بدء المؤقت
+            startTimer();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timeLeftText.innerText = timeLeft;
+                
+                // تحديث عرض شريط الوقت
+                const percentage = (timeLeft / TIME_LIMIT) * 100;
+                timerBar.style.width = `${percentage}%`;
+
+                if (timeLeft <= 3) {
+                    timerBar.classList.add('warning');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(selectedIndex, selectedButton) {
+            clearInterval(timerInterval); // إيقاف المؤقت
+            
+            const currentData = quizData[currentQuestionIndex];
+            const correctIndex = currentData.correctAnswer;
+            const buttons = optionsContainer.children;
+
+            // تعطيل جميع الأزرار بعد الاختيار
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].disabled = true;
+                buttons[i].classList.add('cursor-not-allowed', 'opacity-80');
+            }
+
+            if (selectedIndex === correctIndex) {
+                // إجابة صحيحة
+                selectedButton.classList.add('correct-answer');
+                score++;
+            } else {
+                // إجابة خاطئة
+                selectedButton.classList.add('wrong-answer');
+                // تظليل الإجابة الصحيحة
+                buttons[correctIndex].classList.add('correct-answer');
+            }
+
+            // الانتقال للسؤال التالي بعد 1.5 ثانية
+            setTimeout(() => {
+                moveToNextQuestion();
+            }, 1500);
+        }
+
+        function handleTimeout() {
+            const currentData = quizData[currentQuestionIndex];
+            const correctIndex = currentData.correctAnswer;
+            const buttons = optionsContainer.children;
+
+            // تعطيل جميع الأزرار
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].disabled = true;
+                buttons[i].classList.add('cursor-not-allowed', 'opacity-80');
+            }
+
+            // تظليل الإجابة الصحيحة
+            buttons[correctIndex].classList.add('correct-answer');
+
+            // الانتقال للسؤال التالي بعد 1.5 ثانية
+            setTimeout(() => {
+                moveToNextQuestion();
+            }, 1500);
+        }
+
+        function moveToNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                quizScreen.classList.remove('fade-in');
+                void quizScreen.offsetWidth; // Trigger reflow for animation
+                quizScreen.classList.add('fade-in');
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('fade-in');
+
+            scoreText.innerText = score;
+
+            // تقييم النتيجة
+            const percentage = Math.round((score / quizData.length) * 100);
+            
+            if (percentage >= 80) {
+                scoreMessage.innerText = "ممتاز! معرفتك بالدوائر المنطقية رائعة 🚀";
+                scoreMessage.className = "text-xl font-bold mt-4 text-green-600";
+                scoreIcon.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 bg-green-100 text-green-500";
+                scoreIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>`;
+            } else if (percentage >= 50) {
+                scoreMessage.innerText = "جيد جداً! لكن يمكنك أداء أفضل 👍";
+                scoreMessage.className = "text-xl font-bold mt-4 text-yellow-600";
+                scoreIcon.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 bg-yellow-100 text-yellow-500";
+                scoreIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" /></svg>`;
+            } else {
+                scoreMessage.innerText = "تحتاج إلى المزيد من المراجعة والتدريب 📚";
+                scoreMessage.className = "text-xl font-bold mt-4 text-red-600";
+                scoreIcon.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 bg-red-100 text-red-500";
+                scoreIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+            }
+        }
+
+        function restartQuiz() {
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            startScreen.classList.add('fade-in');
+        }
+    </script>
+</body>
+</html>
+
+```
